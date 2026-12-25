@@ -18,10 +18,7 @@ use Magento\Framework\Controller\ResultInterface;
 
 class CronExpression extends Action
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = 'job_addnewjob';
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::job_addnewjob';
 
     /**
      * Class constructor
@@ -32,16 +29,6 @@ class CronExpression extends Action
         Context $context
     ) {
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return bool
-     */
-    protected function _isAllowed(): bool
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**

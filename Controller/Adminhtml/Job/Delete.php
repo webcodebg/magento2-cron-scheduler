@@ -24,10 +24,7 @@ use Webcode\CronScheduler\Model\ResourceModel\Schedule\CollectionFactory;
  */
 class Delete extends Action
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = "job_deletejob";
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::job_deletejob';
 
     /**
      * Class constructor
@@ -46,16 +43,6 @@ class Delete extends Action
         private readonly Job $jobModel
     ) {
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return boolean
-     */
-    protected function _isAllowed(): bool
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**

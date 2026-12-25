@@ -22,6 +22,9 @@ For older Magento / PHP versions use the 1.x line: `composer require webcodebg/m
   - `cron:run --exclude-group` is honoured.
   - The Error's message is kept in `cron_schedule.messages`.
   - `isXmlHttpRequest()` guard in the Validation controllers.
+  - **2.1.5 (security):** the "add / edit job" form accepts only a class::method that is a cron job: declared in a `crontab.xml`, saved earlier, or a class in a cron namespace (`…\Cron\…`, `…\CronJob\…`). Before, any public method of any existing class could be scheduled by an admin with the "Add New Job" permission.
+  - **2.1.5:** a job is marked `killed` only after the signal was delivered. When the process cannot be signalled (it runs as another user, `posix_kill` is disabled) the row stays `running` and "Could not kill process %1: %2" is written to `cron_schedule.messages` and to the log.
+  - **2.1.5:** the admin controllers declare `ADMIN_RESOURCE` instead of overriding `_isAllowed()`.
 - v 2.0.0 - **Breaking:** the module is renamed from `KiwiCommerce_CronScheduler` to `Webcode_CronScheduler` (PHP namespace `Webcode\CronScheduler`). Declarative schema (`etc/db_schema.xml`) instead of setup scripts, helpers moved to `Service\*`, timeline overhaul, "Regenerate schedules" and "Clear past logs" actions, escaped template output, PHP 8.3+ / Magento 2.4.4+.
 - v 1.0.9 - Fix issue with Invalid theme https://github.com/kiwicommerce/magento2-cron-scheduler/issues/25
 

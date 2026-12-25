@@ -17,6 +17,13 @@ namespace Webcode\CronScheduler\Model;
 class ProcessControl
 {
     /**
+     * Why the last kill() failed; empty after a successful one.
+     *
+     * @var string
+     */
+    private string $lastError = '';
+
+    /**
      * @param int $pid
      *
      * @return bool
@@ -27,14 +34,45 @@ class ProcessControl
     }
 
     /**
+     * Sends SIGKILL; false when the signal was not delivered (see CLAUDE.md), the reason in getLastError().
+     *
      * @param int $pid
      *
-     * @return void
+     * @return bool
      */
-    public function kill(int $pid): void
+    public function kill(int $pid): bool
     {
-        if (function_exists('posix_kill')) {
-            posix_kill($pid, 9);
+        $this->lastError = '';
+
+        // pid 0 or below would signal this process's own group (or every process we may signal).
+        if ($pid <= 0) {
+            $this->lastError = 'no process id';
+
+            return false;
         }
+
+        if (!function_exists('posix_kill')) {
+            $this->lastError = 'posix_kill() is not available';
+
+            return false;
+        }
+
+        if (posix_kill($pid, 9)) {
+            return true;
+        }
+
+        $this->lastError = function_exists('posix_get_last_error') && function_exists('posix_strerror')
+            ? posix_strerror(posix_get_last_error())
+            : 'posix_kill() failed';
+
+        return false;
+    }
+
+    /**
+     * @return string
+     */
+    public function getLastError(): string
+    {
+        return $this->lastError;
     }
 }

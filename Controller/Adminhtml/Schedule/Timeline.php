@@ -17,10 +17,7 @@ use Webcode\CronScheduler\Service\Schedule;
 
 class Timeline extends Action
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = "job_schedule_timeline";
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::job_schedule_timeline';
 
     /**
      * Class constructor.
@@ -33,16 +30,6 @@ class Timeline extends Action
         private readonly Schedule $scheduleHelper
     ) {
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return boolean
-     */
-    protected function _isAllowed()
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**
