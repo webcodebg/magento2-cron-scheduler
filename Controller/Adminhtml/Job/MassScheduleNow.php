@@ -23,10 +23,7 @@ use Webcode\CronScheduler\Model\ResourceModel\Schedule\CollectionFactory;
 
 class MassScheduleNow extends Action implements HttpPostActionInterface
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = "job_massschedule";
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::job_massschedule';
 
     /**
      * Class constructor.
@@ -47,16 +44,6 @@ class MassScheduleNow extends Action implements HttpPostActionInterface
         private readonly Cronjob $jobHelper
     ) {
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return boolean
-     */
-    protected function _isAllowed()
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**

@@ -14,12 +14,19 @@ use Magento\Backend\App\Action;
 use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Cache\TypeListInterface;
+use Magento\Framework\App\ObjectManager;
 use Magento\Framework\App\ResponseInterface;
 use Webcode\CronScheduler\Service\Cronjob;
 use Webcode\CronScheduler\Model\Job;
+use Webcode\CronScheduler\Model\JobCallbackPolicy;
 
 class Save extends Action implements HttpPostActionInterface
 {
+    /**
+     * @var JobCallbackPolicy
+     */
+    private JobCallbackPolicy $callbackPolicy;
+
     /**
      * Class constructor.
      *
@@ -27,14 +34,17 @@ class Save extends Action implements HttpPostActionInterface
      * @param TypeListInterface $cacheTypeList
      * @param Cronjob $jobHelper
      * @param Job $jobModel
+     * @param JobCallbackPolicy|null $callbackPolicy
      */
     public function __construct(
         Context $context,
         private readonly TypeListInterface $cacheTypeList,
         private readonly Cronjob $jobHelper,
-        private readonly Job $jobModel
+        private readonly Job $jobModel,
+        ?JobCallbackPolicy $callbackPolicy = null
     ) {
         parent::__construct($context);
+        $this->callbackPolicy = $callbackPolicy ?? ObjectManager::getInstance()->get(JobCallbackPolicy::class);
     }
 
     /**
@@ -66,7 +76,8 @@ class Save extends Action implements HttpPostActionInterface
 
                 if (!$this->isValidJobData($data)) {
                     $this->messageManager->addErrorMessage(
-                        __('Invalid cron job: the class/method does not exist or the code/group is malformed.')
+                        // phpcs:ignore Generic.Files.LineLength.TooLong
+                        __('Invalid cron job: the code/group is malformed, or the class and method are not a cron job (declared in a crontab.xml or a class in a Cron namespace).')
                     );
 
                     return $this->_redirect('*/*/listing');
@@ -133,8 +144,8 @@ class Save extends Action implements HttpPostActionInterface
     /**
      * Server-side validation of the posted job definition.
      *
-     * The saved callback (instance::method) is later executed by cron, so the
-     * class/method must be revalidated here regardless of client-side checks,
+     * The saved callback (instance::method) is later executed by cron, so it is
+     * checked here against JobCallbackPolicy regardless of client-side checks,
      * and group/code must be safe to interpolate into a config path.
      *
      * @param array $data
@@ -155,7 +166,7 @@ class Save extends Action implements HttpPostActionInterface
             return false;
         }
 
-        return class_exists($data['instance']) && method_exists($data['instance'], $data['method']);
+        return $this->callbackPolicy->isAllowed((string)$data['instance'], (string)$data['method']);
     }
 
     /**

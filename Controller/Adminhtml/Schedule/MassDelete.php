@@ -22,11 +22,7 @@ class MassDelete extends Action implements HttpPostActionInterface
      * @var Filter
      */
     protected $filter;
-
-    /**
-     * @var string
-     */
-    protected $aclResource = "schedule_massdelete";
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::schedule_massdelete';
 
     /**
      * Class constructor.
@@ -42,16 +38,6 @@ class MassDelete extends Action implements HttpPostActionInterface
     ) {
         $this->filter = $filter;
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return boolean
-     */
-    protected function _isAllowed()
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**

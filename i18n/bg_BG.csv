@@ -28,3 +28,5 @@ Example: 0 0 * * * Daily at midnight
 "A running job older than this is killed. Empty: the default from Stores > Configuration > Cron Scheduler. 0: never killed.","Задача, която тече по-дълго от това, се спира принудително. Празно: стойността по подразбиране от Stores > Configuration > Cron Scheduler. 0: никога не се спира."
 "Kill Jobs Running Longer Than (minutes)","Спирай задачи, работещи по-дълго от (минути)"
 "Checked every 15 minutes. 0 means never. A job can override it in its own edit form (Max Runtime). Default 180.","Проверява се на всеки 15 минути. 0 означава никога. Всяка задача може да има собствена стойност във формата си (Max Runtime). По подразбиране 180."
+"Could not kill process %1: %2","Процесът %1 не може да бъде спрян: %2"
+"Invalid cron job: the code/group is malformed, or the class and method are not a cron job (declared in a crontab.xml or a class in a Cron namespace).","Невалидна cron задача: кодът или групата са сгрешени, или класът и методът не са cron задача (обявена в crontab.xml или клас в Cron namespace)."

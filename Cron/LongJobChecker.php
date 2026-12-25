@@ -15,6 +15,7 @@ use Magento\Cron\Model\Schedule;
 use Magento\Framework\Stdlib\DateTime\DateTime;
 use Webcode\CronScheduler\Model\MaxRuntime;
 use Webcode\CronScheduler\Model\ProcessControl;
+use Psr\Log\LoggerInterface;
 use Webcode\CronScheduler\Model\ResourceModel\Schedule\CollectionFactory;
 
 /**
@@ -44,12 +45,14 @@ class LongJobChecker
      * @param CollectionFactory $scheduleCollectionFactory
      * @param MaxRuntime $maxRuntime
      * @param ProcessControl $processControl
+     * @param LoggerInterface $logger
      */
     public function __construct(
         DateTime $dateTime,
         CollectionFactory $scheduleCollectionFactory,
         private readonly MaxRuntime $maxRuntime,
-        private readonly ProcessControl $processControl
+        private readonly ProcessControl $processControl,
+        private readonly LoggerInterface $logger
     ) {
         $this->dateTime = $dateTime;
         $this->scheduleCollectionFactory = $scheduleCollectionFactory;
@@ -81,10 +84,18 @@ class LongJobChecker
             if (!$this->processControl->isAlive($pid)) {
                 $job->setData('status', Schedule::STATUS_ERROR);
                 $job->setData('messages', __('Execution stopped due to some error.'));
-            } else {
-                $this->processControl->kill($pid);
+            } elseif ($this->processControl->kill($pid)) {
                 $job->setData('status', self::STATUS_KILLED);
                 $job->setData('messages', __('It is killed as running for longer period.'));
+            } else {
+                // Still running: no status, no finished_at, so the next run tries again (see CLAUDE.md).
+                $reason = $this->processControl->getLastError();
+                $this->logger->error(
+                    sprintf('CronScheduler: could not kill %s (pid %d): %s', $job->getData('job_code'), $pid, $reason)
+                );
+                $job->setData('messages', __('Could not kill process %1: %2', $pid, $reason));
+                $job->save();
+                continue;
             }
             $job->setData('finished_at', $this->dateTime->gmtDate('Y-m-d H:i:s'));
             $job->save();

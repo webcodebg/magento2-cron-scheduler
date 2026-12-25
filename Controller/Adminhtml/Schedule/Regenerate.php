@@ -24,10 +24,7 @@ use Throwable;
  */
 class Regenerate extends Action
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = "schedule_regenerate";
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::schedule_regenerate';
 
     public function __construct(
         Context $context,
@@ -35,16 +32,6 @@ class Regenerate extends Action
         private readonly PhpExecutableFinderFactory $phpExecutableFinderFactory
     ) {
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return bool
-     */
-    protected function _isAllowed(): bool
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**

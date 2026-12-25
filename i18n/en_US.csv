@@ -89,3 +89,5 @@ Message,Message
 "A running job older than this is killed. Empty: the default from Stores > Configuration > Cron Scheduler. 0: never killed.","A running job older than this is killed. Empty: the default from Stores > Configuration > Cron Scheduler. 0: never killed."
 "Kill Jobs Running Longer Than (minutes)","Kill Jobs Running Longer Than (minutes)"
 "Checked every 15 minutes. 0 means never. A job can override it in its own edit form (Max Runtime). Default 180.","Checked every 15 minutes. 0 means never. A job can override it in its own edit form (Max Runtime). Default 180."
+"Could not kill process %1: %2","Could not kill process %1: %2"
+"Invalid cron job: the code/group is malformed, or the class and method are not a cron job (declared in a crontab.xml or a class in a Cron namespace).","Invalid cron job: the code/group is malformed, or the class and method are not a cron job (declared in a crontab.xml or a class in a Cron namespace)."

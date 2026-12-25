@@ -25,10 +25,7 @@ use Throwable;
  */
 class CleanLogs extends Action
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = "schedule_cleanlogs";
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::schedule_cleanlogs';
 
     public function __construct(
         Context $context,
@@ -36,16 +33,6 @@ class CleanLogs extends Action
         private readonly DateTime $dateTime
     ) {
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return bool
-     */
-    protected function _isAllowed(): bool
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**

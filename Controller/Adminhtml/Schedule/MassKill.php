@@ -18,6 +18,7 @@ use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Stdlib\DateTime\DateTime;
 use Magento\Ui\Component\MassAction\Filter;
+use Webcode\CronScheduler\Model\ProcessControl;
 use Webcode\CronScheduler\Model\ResourceModel\Schedule\CollectionFactory;
 
 /**
@@ -34,11 +35,7 @@ class MassKill extends Action implements HttpPostActionInterface
      * @var Filter
      */
     protected $filter;
-
-    /**
-     * @var string
-     */
-    protected $aclResource = "schedule_masskill";
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::schedule_masskill';
 
     /**
      * Class constructor.
@@ -47,25 +44,17 @@ class MassKill extends Action implements HttpPostActionInterface
      * @param CollectionFactory $scheduleCollectionFactory
      * @param DateTime $dateTime
      * @param Filter $filter
+     * @param ProcessControl $processControl
      */
     public function __construct(
         Context $context,
         private readonly CollectionFactory $scheduleCollectionFactory,
         private readonly DateTime $dateTime,
-        Filter $filter
+        Filter $filter,
+        private readonly ProcessControl $processControl
     ) {
         $this->filter = $filter;
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return boolean
-     */
-    protected function _isAllowed()
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**
@@ -111,19 +100,24 @@ class MassKill extends Action implements HttpPostActionInterface
             $errorScheduleIds = array_diff($ids, $runningJobs);
 
             foreach ($collection as $dbrunningjobs) {
-                $pid = $dbrunningjobs->getPid();
+                $pid = (int)$dbrunningjobs->getPid();
                 $scheduleId = $dbrunningjobs->getScheduleId();
 
-                if (function_exists('posix_getsid') && posix_getsid($pid) === false) {
+                // No pid: posix_kill(0) would signal this request's own process group (see CLAUDE.md).
+                if ($pid <= 0 || !$this->processControl->isAlive($pid)) {
                     $errorScheduleIds[] = $scheduleId;
+                } elseif (!$this->processControl->kill($pid)) {
+                    // The row stays running: the process was not stopped.
+                    $errorScheduleIds[] = $scheduleId;
+                    $this->messageManager->addErrorMessage(
+                        __('Could not kill process %1: %2', $pid, $this->processControl->getLastError())
+                    );
                 } else {
                     $finished_at = $this->dateTime->gmtDate('Y-m-d H:i:s');
                     $dbrunningjobs->setData('status', self::STATUS_KILLED);
                     $dbrunningjobs->setData('messages', __('It is killed by admin.'));
                     $dbrunningjobs->setData('finished_at', $finished_at);
                     $dbrunningjobs->save();
-
-                    posix_kill($pid, 9);
                     $killedScheduleIds[] = $scheduleId;
                 }
             }

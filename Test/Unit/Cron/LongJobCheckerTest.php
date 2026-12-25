@@ -14,7 +14,9 @@ namespace Webcode\CronScheduler\Test\Unit\Cron;
 use ArrayIterator;
 use Magento\Cron\Model\Schedule;
 use Magento\Framework\Stdlib\DateTime\DateTime;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
 use Webcode\CronScheduler\Cron\LongJobChecker;
 use Webcode\CronScheduler\Model\MaxRuntime;
 use Webcode\CronScheduler\Model\ProcessControl;
@@ -47,6 +49,18 @@ class LongJobCheckerTest extends TestCase
     private array $alive = [];
 
     /**
+     * Why kill() fails, by pid; a pid not listed is signalled.
+     *
+     * @var array<int, string>
+     */
+    private array $killFails = [];
+
+    /**
+     * @var string[]
+     */
+    private array $logged = [];
+
+    /**
      * @param Schedule[] $jobs
      */
     private function check(array $jobs): void
@@ -68,11 +82,22 @@ class LongJobCheckerTest extends TestCase
 
         $process = $this->createStub(ProcessControl::class);
         $process->method('isAlive')->willReturnCallback(fn (int $pid): bool => $this->alive[$pid] ?? true);
-        $process->method('kill')->willReturnCallback(function (int $pid): void {
+        $process->method('kill')->willReturnCallback(function (int $pid): bool {
+            if (isset($this->killFails[$pid])) {
+                return false;
+            }
             $this->killed[] = $pid;
+
+            return true;
+        });
+        $process->method('getLastError')->willReturnCallback(fn (): string => (string)reset($this->killFails));
+
+        $logger = $this->createStub(LoggerInterface::class);
+        $logger->method('error')->willReturnCallback(function (string|\Stringable $message): void {
+            $this->logged[] = (string)$message;
         });
 
-        (new LongJobChecker($dateTime, $factory, $maxRuntime, $process))->execute();
+        (new LongJobChecker($dateTime, $factory, $maxRuntime, $process, $logger))->execute();
     }
 
     private function job(string $code, string $executedAt, ?string $pid = '4242'): Schedule
@@ -165,5 +190,47 @@ class LongJobCheckerTest extends TestCase
         ]);
 
         $this->assertSame([], $this->killed);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function killFailures(): array
+    {
+        return [
+            'process of another user' => ['Operation not permitted'],
+            'posix extension missing' => ['posix_kill() is not available'],
+        ];
+    }
+
+    /**
+     * Finding #84: the row said "killed" and "finished" while the process kept running.
+     */
+    #[DataProvider('killFailures')]
+    public function testAJobThatCouldNotBeKilledStaysRunning(string $reason): void
+    {
+        $this->killFails[4242] = $reason;
+        $job = $this->job('webcode_sync_synchronize_all', '2026-09-15 01:10:04');
+
+        $this->check([$job]);
+
+        $this->assertNull($job->getData('status'));
+        $this->assertNull($job->getData('finished_at'));
+        $this->assertSame('Could not kill process 4242: ' . $reason, (string)$job->getData('messages'));
+        $this->assertCount(1, $this->logged);
+        $this->assertStringContainsString($reason, $this->logged[0]);
+    }
+
+    public function testOneFailedKillDoesNotStopTheOthers(): void
+    {
+        $this->killFails[4242] = 'Operation not permitted';
+        $stuck = $this->job('webcode_sync_synchronize_all', '2026-09-15 01:10:04');
+        $other = $this->job('webcode_sync_synchronize_all', '2026-09-15 01:10:04', '5151');
+
+        $this->check([$stuck, $other]);
+
+        $this->assertNull($stuck->getData('finished_at'));
+        $this->assertSame([5151], $this->killed);
+        $this->assertSame(LongJobChecker::STATUS_KILLED, $other->getData('status'));
     }
 }

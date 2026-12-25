@@ -15,20 +15,7 @@ use Magento\Framework\Controller\ResultInterface;
 
 class NewAction extends Action
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = "job_addnewjob";
-
-    /**
-     * Is action allowed?
-     *
-     * @return boolean
-     */
-    protected function _isAllowed(): bool
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
-    }
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::job_addnewjob';
 
     /**
      * Execute action

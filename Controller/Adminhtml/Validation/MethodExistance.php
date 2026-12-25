@@ -15,33 +15,23 @@ use Magento\Framework\App\Request\Http as HttpRequest;
 use Magento\Framework\App\ResponseInterface;
 use Magento\Framework\Controller\ResultFactory;
 use Magento\Framework\Controller\ResultInterface;
+use Webcode\CronScheduler\Model\JobCallbackPolicy;
 
 class MethodExistance extends Action
 {
-    /**
-     * @var string
-     */
-    protected $aclResource = 'job_addnewjob';
+    public const ADMIN_RESOURCE = 'Webcode_CronScheduler::job_addnewjob';
 
     /**
      * Class constructor
      *
      * @param Context $context
+     * @param JobCallbackPolicy $callbackPolicy
      */
     public function __construct(
-        Context $context
+        Context $context,
+        private readonly JobCallbackPolicy $callbackPolicy
     ) {
         parent::__construct($context);
-    }
-
-    /**
-     * Is action allowed?
-     *
-     * @return bool
-     */
-    protected function _isAllowed(): bool
-    {
-        return $this->_authorization->isAllowed('Webcode_CronScheduler::' . $this->aclResource);
     }
 
     /**
@@ -60,9 +50,8 @@ class MethodExistance extends Action
             $result = false;
 
             if (!empty($classpath)) {
-                if (method_exists($classpath, $methodname)) {
-                    $result = true;
-                }
+                // Same answer as Save, so the form refuses what the save would refuse.
+                $result = $this->callbackPolicy->isAllowed($classpath, $methodname);
             }
 
             return $resultJson->setData(['success' => $result]);

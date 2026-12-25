@@ -2,7 +2,7 @@
     "name": "webcodebg/magento2-cron-scheduler",
     "description": "Easily set up and manage cron jobs from the backend with a beautiful and managed timeline feature. Find the actual load on CPU/Memory by cron job execution.",
     "type": "magento2-module",
-    "version": "2.1.3",
+    "version": "2.1.5",
     "license": ["OSL-3.0"],
     "minimum-stability": "dev",
     "authors": [
